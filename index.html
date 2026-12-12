@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>J News Tracker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1d1d1b;--mut:#6b6a66;--line:#e2e0d9;--acc:#1f4e79;--accbg:#e7eef6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--card:#1f1f1d;--ink:#ecebe6;--mut:#9a9890;--line:#33322e;--acc:#8fb8e3;--accbg:#223142;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161615;--card:#1f1f1d;--ink:#ecebe6;--mut:#9a9890;--line:#33322e;--acc:#8fb8e3;--accbg:#223142;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:920px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:.2em 0}
+.sub{color:var(--mut);margin:0 0 18px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
+.tabs button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:999px;font:inherit;font-size:.9rem;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card a{color:var(--acc);font-weight:600;text-decoration:none}
+.card a:hover{text-decoration:underline}
+.card p{margin:.3em 0 0;font-size:.88rem;color:var(--mut)}
+.tag{display:inline-block;font-size:.72rem;background:var(--accbg);color:var(--acc);padding:1px 8px;border-radius:999px;margin-left:6px;font-weight:500}
+section{margin-top:28px}
+h2{font-size:1.1rem;margin:0 0 10px}
+textarea,select{width:100%;font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px}
+textarea{min-height:150px;resize:vertical}
+.row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+.row select{flex:1;min-width:200px;width:auto}
+.go{border:0;background:var(--acc);color:var(--bg);padding:10px 18px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+.go:disabled{opacity:.5;cursor:default}
+#out{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:10px;display:none}
+.note{font-size:.85rem;color:var(--mut)}
+ul.chk{margin:.3em 0 0;padding-left:1.2em}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ghost{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;border-radius:10px;font:inherit;font-size:.9rem;cursor:pointer;white-space:nowrap}
+#q{width:100%;font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.card{position:relative;padding-right:44px}
+.star{position:absolute;top:8px;right:8px;border:0;background:none;font-size:1.3rem;line-height:1;cursor:pointer;color:var(--acc);padding:4px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.ov.on{display:flex}
+.dlg{background:var(--card);color:var(--ink);border-radius:18px;max-width:440px;width:100%;padding:24px 22px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.dlg h3{margin:0 0 8px;font-size:1.25rem}
+.dlg p{margin:0 0 14px;color:var(--mut)}
+.dots{display:flex;gap:6px;justify-content:center;margin:6px 0 14px}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--acc)}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.skip{font-size:.85rem;color:var(--mut);display:flex;gap:6px;align-items:center;margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div><h1>🌏 J News Tracker</h1>
+<p class="sub">Pantau berita domestik sampai internasional dari sumber tepercaya, dengan sudut pandang Hubungan Internasional.</p></div>
+<button class="ghost" id="help">❓ Panduan</button></header>
+
+<input id="q" type="search" placeholder="Cari sumber, mis. Reuters, ASEAN, ekonomi…" aria-label="Cari sumber">
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="grid" id="grid"></div>
+<p class="note" id="empty" style="display:none"></p>
+
+<section>
+<h2>Ringkas &amp; analisis artikel</h2>
+<p class="note">Tempel teks artikel (dari sumber di atas), pilih jenis analisis, lalu minta Claude memprosesnya. Claude hanya membaca teks yang kamu tempel, tidak membuka internet.</p>
+<textarea id="src" placeholder="Tempel teks artikel di sini…"></textarea>
+<div class="row">
+<select id="mode">
+<option value="ringkas">Ringkasan singkat (5 poin)</option>
+<option value="hi">Sudut pandang HI (aktor, kepentingan, teori, dampak bagi Indonesia)</option>
+<option value="kredibel">Cek kredibilitas &amp; bias</option>
+<option value="tanya">Pertanyaan diskusi / bahan esai</option>
+</select>
+<button class="go" id="go">Proses</button>
+</div>
+<div id="out" role="status"></div>
+</section>
+
+<section>
+<h2>Checklist cepat menilai berita</h2>
+<div class="card"><ul class="chk">
+<li>Apakah ada sumber primer (pernyataan resmi, dokumen, data) atau hanya “kata sumber”?</li>
+<li>Apakah minimal dua media independen melaporkan hal yang sama?</li>
+<li>Bedakan fakta, kutipan, dan opini penulis.</li>
+<li>Siapa yang diuntungkan oleh framing berita ini?</li>
+<li>Cek tanggal terbit, karena berita lama sering beredar ulang.</li>
+</ul></div>
+</section>
+</main>
+
+<div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dt">
+<h3 id="dt"></h3><p id="db"></p>
+<div class="dots" id="dots"></div>
+<div class="nav"><button class="ghost" id="back">Kembali</button><button class="go" id="next">Lanjut</button></div>
+<label class="skip"><input type="checkbox" id="nomore"> Jangan tampilkan lagi saat dibuka</label>
+</div></div>
+
+<script>
+const DATA={
+"Domestik":[
+["ANTARA","https://www.antaranews.com","Kantor berita nasional","Berita resmi dan cepat, dekat dengan pemerintah."],
+["Kompas","https://www.kompas.com","Media arus utama","Liputan politik, ekonomi, dan luar negeri yang mendalam."],
+["Tempo","https://www.tempo.co","Jurnalisme investigasi","Dikenal laporan investigasi dan analisis politik."],
+["CNN Indonesia","https://www.cnnindonesia.com","Media arus utama","Berita nasional dan internasional dalam bahasa Indonesia."],
+["Bisnis Indonesia","https://www.bisnis.com","Ekonomi &amp; bisnis","Ekonomi, pasar, dan kebijakan perdagangan."],
+["Kontan","https://www.kontan.co.id","Ekonomi &amp; bisnis","Keuangan, pasar modal, dan makro."],
+["The Jakarta Post","https://www.thejakartapost.com","Media berbahasa Inggris","Sudut pandang Indonesia untuk audiens internasional."],
+["Kemlu RI","https://kemlu.go.id","Sumber pemerintah","Pernyataan resmi dan siaran pers kebijakan luar negeri."],
+["Bank Indonesia","https://www.bi.go.id","Sumber pemerintah","Data moneter, suku bunga, dan nilai tukar."],
+["BPS","https://www.bps.go.id","Sumber pemerintah","Statistik resmi: PDB, inflasi, perdagangan."]],
+"Regional":[
+["Channel NewsAsia","https://www.channelnewsasia.com","Media Singapura","Liputan ASEAN dan Asia Pasifik."],
+["The Straits Times","https://www.straitstimes.com","Media Singapura","Berita Asia Tenggara dan geopolitik."],
+["The Diplomat","https://thediplomat.com","Analisis Asia-Pasifik","Isu keamanan, diplomasi, dan politik kawasan."],
+["Nikkei Asia","https://asia.nikkei.com","Ekonomi Asia","Bisnis, rantai pasok, dan geoekonomi."],
+["South China Morning Post","https://www.scmp.com","Media Hong Kong","Sudut pandang Tiongkok dan Laut China Selatan."],
+["ASEAN Secretariat","https://asean.org","Organisasi regional","Dokumen dan pernyataan resmi ASEAN."],
+["Lowy Interpreter","https://www.lowyinstitute.org/the-interpreter","Think tank Australia","Analisis kebijakan Indo-Pasifik."]],
+"Internasional":[
+["Reuters","https://www.reuters.com","Kantor berita","Standar faktual, minim opini."],
+["Associated Press","https://apnews.com","Kantor berita","Berita lugas dan terverifikasi."],
+["BBC News","https://www.bbc.com/news","Penyiar publik","Cakupan global luas."],
+["Al Jazeera","https://www.aljazeera.com","Media internasional","Kuat di Timur Tengah dan Global South."],
+["DW","https://www.dw.com","Penyiar publik Jerman","Sudut pandang Eropa."],
+["Financial Times","https://www.ft.com","Ekonomi global","Ekonomi politik dan keuangan (berbayar)."],
+["The Economist","https://www.economist.com","Mingguan","Analisis geopolitik dan ekonomi (berbayar)."],
+["UN News","https://news.un.org","Organisasi internasional","Kabar resmi PBB dan agenda multilateral."]],
+"Analisis HI":[
+["CSIS Indonesia","https://www.csis.or.id","Think tank Indonesia","Kebijakan luar negeri dan ekonomi Indonesia."],
+["CFR","https://www.cfr.org","Think tank AS","Backgrounder dan analisis kebijakan luar negeri."],
+["International Crisis Group","https://www.crisisgroup.org","Pencegahan konflik","Laporan konflik, termasuk Asia Tenggara."],
+["Chatham House","https://www.chathamhouse.org","Think tank Inggris","Riset urusan internasional."],
+["Brookings","https://www.brookings.edu","Think tank AS","Riset kebijakan global."],
+["Foreign Affairs","https://www.foreignaffairs.com","Jurnal","Esai mendalam tentang politik dunia."]]
+};
+const tabs=document.getElementById('tabs'),grid=document.getElementById('grid');
+const FAV='⭐ Favorit';let cur='Domestik',fav=[];
+try{fav=JSON.parse(localStorage.getItem('jnt_fav')||'[]')}catch(e){}
+function saveFav(){try{localStorage.setItem('jnt_fav',JSON.stringify(fav))}catch(e){}}
+const q=document.getElementById('q'),empty=document.getElementById('empty');
+function render(){
+ [...tabs.children].forEach(b=>b.setAttribute('aria-selected',!q.value.trim()&&b.dataset.n===cur));
+ const term=q.value.trim().toLowerCase();
+ const flat=Object.values(DATA).flat();
+ let list=term?flat.filter(x=>(x[0]+' '+x[2]+' '+x[3]).toLowerCase().includes(term)):(cur===FAV?flat.filter(x=>fav.includes(x[1])):DATA[cur]);
+ grid.textContent='';
+ empty.style.display=list.length?'none':'block';
+ empty.textContent=term?'Tidak ada sumber yang cocok.':'Belum ada favorit. Tekan ☆ pada sebuah sumber untuk menyimpannya.';
+ list.forEach(([t,u,tag,d])=>{
+  const c=document.createElement('div');c.className='card';
+  const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';a.textContent=t;
+  const s=document.createElement('span');s.className='tag';s.innerHTML=tag;
+  const p=document.createElement('p');p.textContent=d;
+  const st=document.createElement('button');st.className='star';
+  const on=fav.includes(u);st.textContent=on?'★':'☆';st.setAttribute('aria-label',on?'Hapus dari favorit':'Simpan ke favorit');
+  st.onclick=()=>{fav=fav.includes(u)?fav.filter(x=>x!==u):[...fav,u];saveFav();render();};
+  c.append(a,s,p,st);grid.appendChild(c);
+ });
+}
+[...Object.keys(DATA),FAV].forEach(n=>{
+ const b=document.createElement('button');b.textContent=n;b.dataset.n=n;b.setAttribute('role','tab');
+ b.onclick=()=>{cur=n;q.value='';render();};tabs.appendChild(b);
+});
+q.oninput=render;
+render();
+
+const STEPS=[
+['Selamat datang di J News Tracker 👋','Tempat memantau berita domestik sampai internasional dari sumber yang kredibel. Panduan singkat ini hanya 5 langkah.'],
+['1. Pilih kategori','Gunakan tab di atas: Domestik, Regional, Internasional, atau Analisis HI. Ketuk nama sumber untuk membukanya di tab baru.'],
+['2. Cari dan simpan favorit','Ketik di kolom pencarian untuk menemukan sumber dari semua kategori. Tekan ☆ untuk menyimpan sumber ke tab ⭐ Favorit.'],
+['3. Ringkas dan analisis','Salin teks artikel dari sumber, tempel di bagian Ringkas dan analisis artikel, pilih jenis analisis, lalu tekan Proses. Claude hanya membaca teks yang kamu tempel.'],
+['4. Cek sebelum percaya','Bandingkan minimal dua sumber dan lihat checklist di bagian bawah halaman. Tombol ❓ Panduan di kanan atas membuka panduan ini kapan saja.']
+];
+let si=0;const ov=document.getElementById('ov'),dots=document.getElementById('dots'),nb=document.getElementById('next'),bb=document.getElementById('back');
+function step(){
+ document.getElementById('dt').textContent=STEPS[si][0];document.getElementById('db').textContent=STEPS[si][1];
+ dots.textContent='';STEPS.forEach((_,i)=>{const d=document.createElement('i');if(i===si)d.className='on';dots.appendChild(d);});
+ bb.style.visibility=si?'visible':'hidden';nb.textContent=si===STEPS.length-1?'Mulai':'Lanjut';
+}
+function openTour(){si=0;step();ov.classList.add('on');nb.focus();}
+function closeTour(){
+ ov.classList.remove('on');
+ if(document.getElementById('nomore').checked){try{localStorage.setItem('jnt_seen','1')}catch(e){}}
+}
+nb.onclick=()=>{if(si<STEPS.length-1){si++;step();}else closeTour();};
+bb.onclick=()=>{if(si>0){si--;step();}};
+document.getElementById('help').onclick=openTour;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('on'))closeTour();});
+let seen=false;try{seen=localStorage.getItem('jnt_seen')==='1'}catch(e){}
+if(!seen)openTour();
+
+const go=document.getElementById('go'),out=document.getElementById('out');
+go.onclick=async()=>{
+ const text=document.getElementById('src').value.trim();
+ if(text.length<80){out.style.display='block';out.textContent='Tempel teks artikel yang lebih lengkap dulu.';return;}
+ out.style.display='block';out.textContent='Memproses…';go.disabled=true;
+ try{
+  const res=await fetch('/api/summarize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:document.getElementById('mode').value,text:text.slice(0,12000)})});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(data.error||'Gagal');
+  out.textContent=data.text;
+ }catch(e){
+  out.textContent=(e&&e.message&&e.message!=='Failed to fetch')?e.message:'Gagal memproses, coba lagi sebentar lagi.';
+ }finally{go.disabled=false;}
+};
+</script>
+</body>
+</html>
